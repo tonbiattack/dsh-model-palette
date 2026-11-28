@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.23.2 - 2026-11-28
+
+- Colour-code the palette by provider. Every result row carries a thin accent
+  rail in its provider's colour, the provider label and group header use the
+  same accent, and the rail icons and footer chip follow it, so a long mixed
+  list no longer reads as one flat column.
+- Assign accents across the whole catalog: a recognised provider keeps its
+  brand colour, an unrecognised one gets a stable hue derived from its id, and
+  every hue is pushed apart by at least the gap. Two providers hosting the same
+  model name (for example DeepSeek V4.1 Flash on OpenCode Go, Command Code and
+  NVIDIA) therefore always differ in colour, including when two brands would
+  otherwise start out nearly identical.
+- Verified in the browser fixture against both the dark and light palettes, and
+  covered by a new unit test for brand fidelity, determinism and hue spacing.
+
 ## 0.23.1 - 2026-11-13
 
 - Add the Agnes free lane end to end, gated on the local AGNES_API_KEY

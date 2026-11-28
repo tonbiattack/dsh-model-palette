@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Fragment } from 'react'
 import { ConfigPanel } from './ConfigPanel.tsx'
@@ -12,6 +12,7 @@ import { RelayPanel } from './RelayPanel.tsx'
 import { choiceKey, currentChoice, flattenChoices, FREE_LANE_PROVIDER_ID, groupChoicesByProvider, isFreeChoice, mergeFreeLaneGroup, providerHasFreeModels, pushRecent, rankChoices, toggleFavorite, type FreeLaneSnapshot } from './model.ts'
 import { formatTokenCount, REASONING_LEVELS } from './model-config.ts'
 import { ProviderIcon } from './ProviderIcon.tsx'
+import { buildProviderAccents, providerAccent } from './provider-accent.ts'
 import { providerMeta } from './provider-catalog.ts'
 import { ensureSelectionCompatibility, ensureSelectionReasoning, mayNeedReasoningCompatibility } from './selection-compatibility.ts'
 import type { CatalogGroup, ModelChoice, PaletteProps, Selection } from './types.ts'
@@ -295,6 +296,10 @@ export function ModelPalette({ locked, available, directory, load, select, api, 
       : { ...rawSnapshot, groups: mergeFreeLaneGroup(rawSnapshot.groups, freeLane) }
   ), [rawSnapshot, freeLane])
   const choices = useMemo(() => flattenChoices(snapshot.groups), [snapshot.groups])
+  // Provider accents are resolved across the whole catalog so a row keeps its
+  // colour while filtering, and so two providers sharing a model name differ.
+  const accents = useMemo(() => buildProviderAccents(choices.map(choice => choice.provider.id)), [choices])
+  const accentOf = useCallback((id: string) => accents.get(id)?.color ?? providerAccent(id).color, [accents])
   const current = currentChoice(choices, snapshot.current)
   const freeLaneGroup = snapshot.groups.find(group => group.id === FREE_LANE_PROVIDER_ID)
   const [open, setOpen] = useState(false)
@@ -885,7 +890,7 @@ export function ModelPalette({ locked, available, directory, load, select, api, 
                       onClick={() => { if (changeView('models')) { setProviderId(FREE_LANE_PROVIDER_ID); setQuickFilter('all') } }}
                       title={t('palette.freeLaneHint')}
                     >
-                      <span className="dmp-rail-icon"><ProviderIcon id="free" size={14} colored /></span>
+                      <span className="dmp-rail-icon"><ProviderIcon id="free" size={14} color={accentOf(FREE_LANE_PROVIDER_ID)} /></span>
                       <span>{t('palette.freeLaneName')}</span>
                       <small>{freeLaneGroup?.models.length ?? 0}</small>
                       <em className="dmp-rail-free">FREE</em>
@@ -930,7 +935,7 @@ export function ModelPalette({ locked, available, directory, load, select, api, 
                           onClick={() => { if (changeView('models')) { setProviderId(provider.id); setQuickFilter('all') } }}
                           title={`${provider.name} · ${provider.id}`}
                         >
-                          <span className="dmp-rail-icon"><ProviderIcon id={providerMeta(provider.id).icon} size={14} colored /></span>
+                          <span className="dmp-rail-icon"><ProviderIcon id={providerMeta(provider.id).icon} size={14} color={accentOf(provider.id)} /></span>
                           <span>{provider.name}</span><small>{provider.models.length}</small>
                         </button>
                         {refreshable && (
@@ -998,8 +1003,8 @@ export function ModelPalette({ locked, available, directory, load, select, api, 
                   const refreshState = providerRefresh?.id === selectedProvider.id ? providerRefresh : null
                   if (!refreshable) return null
                   return (
-                    <div className="dmp-provider-header">
-                      <span className="dmp-rail-icon"><ProviderIcon id={providerMeta(selectedProvider.id).icon} size={14} colored /></span>
+                    <div className="dmp-provider-header" style={{ '--dmp-provider': accentOf(selectedProvider.id) } as CSSProperties}>
+                      <span className="dmp-rail-icon"><ProviderIcon id={providerMeta(selectedProvider.id).icon} size={14} color={accentOf(selectedProvider.id)} /></span>
                       <strong>{displayName}</strong>
                       <small>{selectedProvider.models.length}</small>
                       <button
@@ -1023,10 +1028,11 @@ export function ModelPalette({ locked, available, directory, load, select, api, 
                     if (item.kind === 'header') {
                       const collapsed = collapsedGroups.has(item.group.provider.id)
                       const isFreeLane = item.group.provider.id === FREE_LANE_PROVIDER_ID
+                      const accent = accentOf(item.group.provider.id)
                       return (
-                        <div key={`header:${item.group.provider.id}`} className={`dmp-group-header${collapsed ? ' is-collapsed' : ''}`}>
+                        <div key={`header:${item.group.provider.id}`} className={`dmp-group-header${collapsed ? ' is-collapsed' : ''}`} style={{ '--dmp-provider': accent } as CSSProperties}>
                           <button type="button" onClick={() => toggleGroupCollapsed(item.group.provider.id)} aria-expanded={!collapsed}>
-                            <span className="dmp-rail-icon"><ProviderIcon id={providerMeta(item.group.provider.id).icon} size={13} colored /></span>
+                            <span className="dmp-rail-icon"><ProviderIcon id={providerMeta(item.group.provider.id).icon} size={13} color={accent} /></span>
                             <strong>{isFreeLane ? t('palette.freeLaneName') : item.group.provider.name}</strong>
                             <small>{item.group.choices.length}</small>
                             {isFreeLane && <em className="dmp-rail-free">FREE</em>}
@@ -1047,6 +1053,7 @@ export function ModelPalette({ locked, available, directory, load, select, api, 
                       <div
                         key={choice.key}
                         className={`dmp-result${index === cursor ? ' is-cursor' : ''}${isCurrent ? ' is-current' : ''}`}
+                        style={{ '--dmp-provider': accentOf(choice.provider.id) } as CSSProperties}
                         onMouseEnter={() => setCursor(index)}
                       >
                         <button
@@ -1099,11 +1106,11 @@ export function ModelPalette({ locked, available, directory, load, select, api, 
             </div>
 
             <footer className="dmp-footer">
-              <div className="dmp-current">
+              <div className="dmp-current" style={snapshot.current?.provider === undefined ? undefined : { '--dmp-provider': accentOf(snapshot.current.provider) } as CSSProperties}>
                 <span>{t('palette.current')}</span>
                 <strong>{currentLabel}</strong>
                 {snapshot.current?.provider !== undefined && (
-                  <ProviderIcon id={providerMeta(snapshot.current.provider).icon} size={14} colored />
+                  <ProviderIcon id={providerMeta(snapshot.current.provider).icon} size={14} color={accentOf(snapshot.current.provider)} />
                 )}
                 {providerLabel !== undefined && <small>{providerLabel}</small>}
               </div>

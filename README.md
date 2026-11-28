@@ -88,6 +88,7 @@ Free sync retains configured models when OpenRouter returns an empty compatible 
 - Renders in a document-level dialog independent from the composer layout
 - One unified fuzzy search over model names, model IDs, provider names, and provider IDs
 - Arrow-key navigation and Enter to select
+- Every row carries its provider's colour; providers that host the same model name are guaranteed distinct hues
 
 </td>
 <td width="50%">
