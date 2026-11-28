@@ -110,6 +110,8 @@ Free sync retains configured models when OpenRouter returns an empty compatible 
 - Current model always pinned at the top
 - Dedicated **Favorites only** and **Recent models** quick filters
 - Persisted in `localStorage` across sessions
+- **Group same model** folds one model's provider routes into a single row; expand it to pick a route, and pin a **preferred** route per model
+- Provider status in the rail: missing credential, catalog failure, or the provider in use
 
 </td>
 <td width="50%">

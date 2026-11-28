@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.23.3 - 2026-11-28
+
+- Fold the routes of one model into a single row (issue #1). Names are reduced
+  to the upstream model by dropping provider decorations — `(Go)`, `(free)`,
+  `:free`/`:batch`, a `vendor/` id prefix — so `DeepSeek V4.1 Flash (Go)`,
+  `Deepseek v4.1 Flash` and `deepseek-ai/deepseek-v4.1-flash` collapse into one
+  entry with a `5 routes` badge. Expanding it lists every provider route, and
+  the filter-bar toggle (`Group same model`, on by default, remembered) turns
+  the behaviour off without leaving provider grouping broken. A family with a
+  single provider is left as an ordinary row.
+- Pin a preferred route per model: the flag button on a family row stores one
+  route per family in this browser, that route sorts first inside the family,
+  is what the collapsed row selects, and is labelled `Preferred`. A stored
+  preference that no longer resolves to a live route is ignored rather than
+  hiding the model.
+- Show provider state in the rail without asking the configuration panel: one
+  settings read plus one credential describe map each configured provider to
+  `No API key configured`, directory failures from the live snapshot add a red
+  `!` (tooltip carries the message), and the provider in use carries a dot. Any
+  failed probe leaves the state unknown instead of reporting a provider broken.
+- Verified in the browser fixture (collapsed, expanded, preferred, error and
+  missing-key states) and covered by unit tests for family keys, family
+  ranking, preference toggling and the status merge.
+
 ## 0.23.2 - 2026-11-28
 
 - Colour-code the palette by provider. Every result row carries a thin accent
